@@ -1,0 +1,396 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getSession } from '../../lib/auth';
+import { getNotes, deleteNote } from '../../lib/db';
+
+const sessionId = Astro.cookies.get('session')?.value;
+const session = getSession(sessionId);
+
+if (!session) {
+  return Astro.redirect('/');
+}
+
+const notes = getNotes(session.userId);
+
+if (Astro.request.method === 'POST') {
+  const formData = await Astro.request.formData();
+  const action = formData.get('action');
+  
+  if (action === 'delete') {
+    const noteId = Number(formData.get('noteId'));
+    deleteNote(noteId, session.userId);
+    return Astro.redirect('/notes');
+  }
+}
+---
+
+<BaseLayout title="Mis Notas">
+  <div class="dashboard">
+    <header class="header">
+      <div class="header-content">
+        <div class="logo-section">
+          <div class="logo">
+            <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M15.5 3H5a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h14a2 2 0 0 0 2-2V8.5L15.5 3Z"/>
+              <path d="M15 3v6h6"/>
+            </svg>
+          </div>
+          <div>
+            <h1>Mis Notas</h1>
+            <p class="greeting">Hola, <strong>{session.username}</strong></p>
+          </div>
+        </div>
+        <div class="header-actions">
+          <a href="/notes/new" class="btn btn-primary">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" x2="12" y1="5" y2="19"/>
+              <line x1="5" x2="19" y1="12" y2="12"/>
+            </svg>
+            Nueva Nota
+          </a>
+          <form method="POST" action="/api/logout">
+            <button type="submit" class="btn btn-logout">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                <polyline points="16 17 21 12 16 7"/>
+                <line x1="21" x2="9" y1="12" y2="12"/>
+              </svg>
+              Cerrar Sesión
+            </button>
+          </form>
+        </div>
+      </div>
+    </header>
+
+    <main class="main">
+      {notes.length === 0 ? (
+        <div class="empty-state animate-fadeIn">
+          <div class="empty-icon">📝</div>
+          <h2>¡Aún no tienes notas!</h2>
+          <p>Crea tu primera nota para empezar a organizar tus ideas.</p>
+          <a href="/notes/new" class="btn btn-primary btn-large">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" x2="12" y1="5" y2="19"/>
+              <line x1="5" x2="19" y1="12" y2="12"/>
+            </svg>
+            Crear mi primera nota
+          </a>
+        </div>
+      ) : (
+        <div class="notes-header">
+          <div class="notes-count">
+            <span class="count-badge">{notes.length}</span>
+            {notes.length === 1 ? 'nota' : 'notas'} guardadas
+          </div>
+        </div>
+      )}
+
+      <div class="notes-grid">
+        {notes.map((note: any, index: number) => (
+          <div class="note-card animate-fadeIn" style={`animation-delay: ${index * 50}ms`}>
+            <div class="note-header">
+              <h3 class="note-title">{note.title}</h3>
+              <span class="note-date">
+                {new Date(note.created_at).toLocaleDateString('es-ES', { 
+                  day: 'numeric',
+                  month: 'short',
+                  year: 'numeric'
+                })}
+              </span>
+            </div>
+            <p class="note-content">
+              {note.content?.substring(0, 150)}
+              {(note.content?.length || 0) > 150 ? '...' : ''}
+              {!note.content && <span class="no-content">Sin contenido</span>}
+            </p>
+            <div class="note-actions">
+              <a href={`/notes/${note.id}`} class="btn-icon btn-edit" title="Editar">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
+                  <path d="m15 5 4 4"/>
+                </svg>
+              </a>
+              <form method="POST" class="delete-form">
+                <input type="hidden" name="action" value="delete">
+                <input type="hidden" name="noteId" value={note.id}>
+                <button type="submit" class="btn-icon btn-delete" title="Eliminar" onclick="return confirm('¿Eliminar esta nota?')">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 6h18"/>
+                    <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/>
+                    <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+                    <line x1="10" x2="10" y1="11" y2="17"/>
+                    <line x1="14" x2="14" y1="11" y2="17"/>
+                  </svg>
+                </button>
+              </form>
+            </div>
+          </div>
+        ))}
+      </div>
+    </main>
+  </div>
+
+  <style>
+    .dashboard {
+      min-height: 100vh;
+      background: var(--gray-50);
+    }
+
+    .header {
+      background: white;
+      box-shadow: var(--shadow);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .header-content {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 1.25rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .logo-section {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .logo {
+      width: 50px;
+      height: 50px;
+      background: linear-gradient(135deg, var(--primary), #8b5cf6);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+    }
+
+    .logo-section h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--gray-900);
+    }
+
+    .greeting {
+      color: var(--gray-500);
+      font-size: 0.875rem;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 0.75rem;
+      align-items: center;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.625rem 1.25rem;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+      border: none;
+      text-decoration: none;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary), #8b5cf6);
+      color: white;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4);
+    }
+
+    .btn-large {
+      padding: 1rem 2rem;
+      font-size: 1rem;
+    }
+
+    .btn-logout {
+      background: var(--gray-100);
+      color: var(--gray-600);
+    }
+
+    .btn-logout:hover {
+      background: var(--gray-200);
+      color: var(--gray-800);
+    }
+
+    .main {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 2rem;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 4rem 2rem;
+      background: white;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .empty-icon {
+      font-size: 4rem;
+      margin-bottom: 1rem;
+    }
+
+    .empty-state h2 {
+      font-size: 1.5rem;
+      color: var(--gray-800);
+      margin-bottom: 0.5rem;
+    }
+
+    .empty-state p {
+      color: var(--gray-500);
+      margin-bottom: 2rem;
+    }
+
+    .notes-header {
+      margin-bottom: 1.5rem;
+    }
+
+    .notes-count {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      color: var(--gray-600);
+      font-size: 0.9rem;
+    }
+
+    .count-badge {
+      background: linear-gradient(135deg, var(--primary), #8b5cf6);
+      color: white;
+      padding: 0.25rem 0.75rem;
+      border-radius: 20px;
+      font-weight: 600;
+      font-size: 0.8rem;
+    }
+
+    .notes-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .note-card {
+      background: white;
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      box-shadow: var(--shadow);
+      transition: all 0.3s;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .note-card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-lg);
+    }
+
+    .note-header {
+      margin-bottom: 1rem;
+    }
+
+    .note-title {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--gray-900);
+      margin-bottom: 0.25rem;
+      line-height: 1.3;
+    }
+
+    .note-date {
+      font-size: 0.75rem;
+      color: var(--gray-400);
+    }
+
+    .note-content {
+      flex: 1;
+      color: var(--gray-600);
+      font-size: 0.9rem;
+      line-height: 1.6;
+      margin-bottom: 1rem;
+    }
+
+    .no-content {
+      color: var(--gray-400);
+      font-style: italic;
+    }
+
+    .note-actions {
+      display: flex;
+      gap: 0.5rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--gray-100);
+    }
+
+    .btn-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+      border: none;
+      text-decoration: none;
+    }
+
+    .btn-edit {
+      background: var(--gray-100);
+      color: var(--gray-600);
+    }
+
+    .btn-edit:hover {
+      background: var(--primary);
+      color: white;
+    }
+
+    .btn-delete {
+      background: var(--gray-100);
+      color: var(--gray-600);
+    }
+
+    .btn-delete:hover {
+      background: var(--danger);
+      color: white;
+    }
+
+    .delete-form {
+      display: inline;
+    }
+
+    @media (max-width: 768px) {
+      .header-content {
+        flex-direction: column;
+        gap: 1rem;
+        padding: 1rem;
+      }
+
+      .header-actions {
+        width: 100%;
+        justify-content: center;
+      }
+
+      .main {
+        padding: 1rem;
+      }
+
+      .notes-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</BaseLayout>
