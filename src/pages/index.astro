@@ -1,5 +1,7 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
+import BaseLayout from '../layouts/Layout.astro';
+const error = Astro.url.searchParams.get('error');
+const registered = Astro.url.searchParams.get('registered');
 ---
 
 <BaseLayout title="Iniciar Sesión" centered>
@@ -17,6 +19,27 @@ import BaseLayout from '../layouts/BaseLayout.astro';
         <h1>Bienvenido</h1>
         <p>Inicia sesión para gestionar tus notas</p>
       </div>
+
+      {registered === '1' && (
+        <div class="alert alert-success animate-fadeIn">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+            <polyline points="22 4 12 14.01 9 11.01"/>
+          </svg>
+          Cuenta creada exitosamente. Ahora puedes iniciar sesión.
+        </div>
+      )}
+
+      {error === '1' && (
+        <div class="alert alert-error">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="12" x2="12" y1="8" y2="12"/>
+            <line x1="12" x2="12.01" y1="16" y2="16"/>
+          </svg>
+          Correo electrónico o contraseña incorrectos.
+        </div>
+      )}
 
       <div class="test-user">
         <span class="test-badge">Demo</span>
@@ -117,7 +140,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     }
 
     .auth-card {
-      background: white;
+      background: var(--bg-card);
       padding: 3rem;
       border-radius: var(--radius);
       box-shadow: var(--shadow-lg);
@@ -143,22 +166,22 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     .auth-header h1 {
       font-size: 1.75rem;
       font-weight: 700;
-      color: var(--gray-900);
+      color: var(--text-primary);
       margin-bottom: 0.5rem;
     }
 
     .auth-header p {
-      color: var(--gray-500);
+      color: var(--text-secondary);
       font-size: 0.95rem;
     }
 
     .test-user {
-      background: linear-gradient(135deg, #f0f9ff, #e0f2fe);
-      border: 1px solid #bae6fd;
+      background: var(--primary-light);
+      border: 1px solid var(--primary);
       padding: 0.75rem 1rem;
       border-radius: 8px;
       font-size: 0.85rem;
-      color: var(--gray-600);
+      color: var(--text-secondary);
       margin-bottom: 1.5rem;
       display: flex;
       align-items: center;
@@ -166,12 +189,34 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     }
 
     .test-badge {
-      background: #0ea5e9;
+      background: var(--primary);
       color: white;
       padding: 0.25rem 0.5rem;
       border-radius: 4px;
       font-size: 0.75rem;
       font-weight: 600;
+    }
+
+    .alert {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 1rem;
+      border-radius: 8px;
+      margin-bottom: 1.5rem;
+      font-size: 0.9rem;
+    }
+
+    .alert-success {
+      background: rgba(34, 197, 94, 0.1);
+      border: 1px solid var(--success);
+      color: var(--success);
+    }
+
+    .alert-error {
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid var(--danger);
+      color: var(--danger);
     }
 
     .auth-form {
@@ -191,32 +236,32 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       align-items: center;
       gap: 0.5rem;
       font-weight: 500;
-      color: var(--gray-700);
+      color: var(--text-primary);
       font-size: 0.9rem;
     }
 
     .form-group label svg {
-      color: var(--gray-400);
+      color: var(--gray-500);
     }
 
     .form-group input {
       padding: 0.875rem 1rem;
-      border: 2px solid var(--gray-200);
+      border: 2px solid var(--border-color);
       border-radius: 8px;
       font-size: 1rem;
       transition: all 0.2s;
-      background: var(--gray-50);
+      background: var(--bg-card);
+      color: var(--text-primary);
     }
 
     .form-group input:focus {
       outline: none;
       border-color: var(--primary);
-      background: white;
       box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1);
     }
 
     .form-group input::placeholder {
-      color: var(--gray-400);
+      color: var(--gray-500);
     }
 
     .btn-primary {
@@ -248,12 +293,12 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     .auth-footer {
       margin-top: 2rem;
       padding-top: 1.5rem;
-      border-top: 1px solid var(--gray-200);
+      border-top: 1px solid var(--border-color);
       text-align: center;
     }
 
     .auth-footer p {
-      color: var(--gray-500);
+      color: var(--text-secondary);
       margin-bottom: 0.75rem;
       font-size: 0.9rem;
     }
@@ -265,7 +310,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       gap: 0.5rem;
       padding: 0.75rem 1.5rem;
       background: var(--gray-100);
-      color: var(--gray-700);
+      color: var(--text-primary);
       border-radius: 8px;
       font-weight: 500;
       transition: all 0.2s;
@@ -273,7 +318,6 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 
     .btn-secondary:hover {
       background: var(--gray-200);
-      color: var(--gray-900);
     }
 
     .auth-decoration {
@@ -283,7 +327,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     }
 
     .decoration-card {
-      background: white;
+      background: var(--bg-card);
       padding: 2.5rem;
       border-radius: var(--radius);
       box-shadow: var(--shadow-lg);
@@ -303,12 +347,12 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 
     .decoration-card h3 {
       font-size: 1.25rem;
-      color: var(--gray-800);
+      color: var(--text-primary);
       margin-bottom: 0.5rem;
     }
 
     .decoration-card p {
-      color: var(--gray-500);
+      color: var(--text-secondary);
       font-size: 0.9rem;
     }
   </style>

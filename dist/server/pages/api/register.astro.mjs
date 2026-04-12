@@ -1,6 +1,13 @@
-import { r as register } from '../../chunks/auth_D7DMjvyK.mjs';
+import { r as register } from '../../chunks/auth_D6O6Wu5e.mjs';
 export { renderers } from '../../renderers.mjs';
 
+function sanitizeInput(input) {
+  return input.trim().slice(0, 255);
+}
+function isValidEmail(email) {
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  return emailRegex.test(email);
+}
 const POST = async ({ request }) => {
   const formData = await request.formData();
   const username = formData.get("username");
@@ -11,13 +18,14 @@ const POST = async ({ request }) => {
       headers: { Location: "/register?error=1" }
     });
   }
-  if (username.length < 3 || password.length < 3) {
+  const sanitizedUsername = sanitizeInput(username);
+  if (!isValidEmail(sanitizedUsername) || password.length < 3 || password.length > 100) {
     return new Response(null, {
       status: 302,
       headers: { Location: "/register?error=2" }
     });
   }
-  const success = register(username, password);
+  const success = register(sanitizedUsername, password);
   if (!success) {
     return new Response(null, {
       status: 302,
@@ -26,7 +34,7 @@ const POST = async ({ request }) => {
   }
   return new Response(null, {
     status: 302,
-    headers: { Location: "/" }
+    headers: { Location: "/?registered=1" }
   });
 };
 

@@ -1,14 +1,14 @@
 import { renderers } from './renderers.mjs';
-import { c as createExports, s as serverEntrypointModule } from './chunks/_@astrojs-ssr-adapter_CaEPSzJz.mjs';
-import { manifest } from './manifest_9Oh9IeWA.mjs';
+import { c as createExports, s as serverEntrypointModule } from './chunks/_@astrojs-ssr-adapter_CfMv_gv7.mjs';
+import { manifest } from './manifest_CKA0-ptK.mjs';
 
 const _page0 = () => import('./pages/_image.astro.mjs');
 const _page1 = () => import('./pages/api/login.astro.mjs');
 const _page2 = () => import('./pages/api/logout.astro.mjs');
 const _page3 = () => import('./pages/api/register.astro.mjs');
-const _page4 = () => import('./pages/notes/new.astro.mjs');
-const _page5 = () => import('./pages/notes/_id_.astro.mjs');
-const _page6 = () => import('./pages/notes.astro.mjs');
+const _page4 = () => import('./pages/notes_views/new.astro.mjs');
+const _page5 = () => import('./pages/notes_views/_id_.astro.mjs');
+const _page6 = () => import('./pages/notes_views.astro.mjs');
 const _page7 = () => import('./pages/register.astro.mjs');
 const _page8 = () => import('./pages/index.astro.mjs');
 
@@ -17,9 +17,9 @@ const pageMap = new Map([
     ["src/pages/api/login.ts", _page1],
     ["src/pages/api/logout.ts", _page2],
     ["src/pages/api/register.ts", _page3],
-    ["src/pages/notes/new.astro", _page4],
-    ["src/pages/notes/[id].astro", _page5],
-    ["src/pages/notes/index.astro", _page6],
+    ["src/pages/notes_views/new.astro", _page4],
+    ["src/pages/notes_views/[id].astro", _page5],
+    ["src/pages/notes_views/index.astro", _page6],
     ["src/pages/register.astro", _page7],
     ["src/pages/index.astro", _page8]
 ]);

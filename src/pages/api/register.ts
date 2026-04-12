@@ -1,6 +1,15 @@
 import type { APIRoute } from 'astro';
 import { register } from '../../lib/auth';
 
+function sanitizeInput(input: string): string {
+  return input.trim().slice(0, 255);
+}
+
+function isValidEmail(email: string): boolean {
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  return emailRegex.test(email);
+}
+
 export const POST: APIRoute = async ({ request }) => {
   const formData = await request.formData();
   const username = formData.get('username') as string;
@@ -13,14 +22,16 @@ export const POST: APIRoute = async ({ request }) => {
     });
   }
 
-  if (username.length < 3 || password.length < 3) {
+  const sanitizedUsername = sanitizeInput(username);
+  
+  if (!isValidEmail(sanitizedUsername) || password.length < 3 || password.length > 100) {
     return new Response(null, {
       status: 302,
       headers: { Location: '/register?error=2' }
     });
   }
 
-  const success = register(username, password);
+  const success = register(sanitizedUsername, password);
   
   if (!success) {
     return new Response(null, {
@@ -31,6 +42,6 @@ export const POST: APIRoute = async ({ request }) => {
 
   return new Response(null, {
     status: 302,
-    headers: { Location: '/' }
+    headers: { Location: '/?registered=1' }
   });
 };

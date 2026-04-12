@@ -1,0 +1,146 @@
+---
+import BaseLayout from '../../layouts/Layout.astro';
+import { getSession } from '../../lib/auth';
+import { createNote } from '../../lib/db';
+
+const sessionId = Astro.cookies.get('session')?.value;
+const session = getSession(sessionId);
+
+if (!session) {
+  return Astro.redirect('/');
+}
+
+if (Astro.request.method === 'POST') {
+  const formData = await Astro.request.formData();
+  const title = formData.get('title') as string;
+  const content = formData.get('content') as string;
+  const tagsInput = formData.get('tags') as string;
+  const isReminder = formData.get('is_reminder') === 'on';
+  const reminderDate = formData.get('reminder_date') as string;
+  const reminderTime = formData.get('reminder_time') as string;
+  const isPinned = formData.get('is_pinned') === 'on';
+  
+  const tags = tagsInput ? JSON.stringify(tagsInput.split(',').map(t => t.trim()).filter(t => t)) : null;
+  const reminderDateTime = isReminder && reminderDate && reminderTime ? `${reminderDate}T${reminderTime}` : null;
+  
+  if (title?.trim()) {
+    createNote(session.userId, title.trim(), content?.trim() || '', isReminder, reminderDateTime, tags, isPinned);
+    return Astro.redirect('/notes_views?success=created');
+  }
+}
+---
+
+<BaseLayout title="Nueva Nota">
+  <div class="page">
+    <header class="header">
+      <div class="header-content">
+        <a href="/notes_views" class="back">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>
+          </svg>
+        </a>
+        <h1>Nueva Nota</h1>
+        <button type="submit" form="note-form" class="btn-save">Guardar</button>
+      </div>
+    </header>
+
+    <main class="main">
+      <form id="note-form" method="POST" class="form">
+        <div class="form-group">
+          <input type="text" name="title" placeholder="Título de la nota" class="title-input" required autofocus>
+        </div>
+
+        <div class="options">
+          <label class="option">
+            <input type="checkbox" name="is_pinned">
+            <span>📌 Fijar</span>
+          </label>
+          <label class="option">
+            <input type="checkbox" name="is_reminder" id="reminder-toggle">
+            <span>🔔 Recordatorio</span>
+          </label>
+        </div>
+
+        <div id="reminder-fields" class="reminder-fields" style="display: none;">
+          <div class="datetime">
+            <input type="date" name="reminder_date" min={new Date().toISOString().split('T')[0]}>
+            <input type="time" name="reminder_time" value="09:00">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <input type="text" name="tags" placeholder="Etiquetas (separadas por coma)" class="tags-input">
+        </div>
+
+        <div class="editor-wrapper">
+          <div class="editor-tabs">
+            <button type="button" class="tab active" data-tab="write">Escribir</button>
+            <button type="button" class="tab" data-tab="preview">Vista previa</button>
+          </div>
+          <textarea name="content" placeholder="Contenido de la nota (soporta Markdown)" class="content-editor" rows="10"></textarea>
+          <div class="preview-content" id="preview" style="display: none;"></div>
+        </div>
+
+        <p class="help">Markdown: **negrita**, *cursiva*, # título, - lista</p>
+      </form>
+    </main>
+  </div>
+</BaseLayout>
+
+<script is:inline>
+  const toggle = document.getElementById('reminder-toggle');
+  const fields = document.getElementById('reminder-fields');
+  toggle?.addEventListener('change', () => {
+    fields.style.display = toggle.checked ? 'block' : 'none';
+  });
+
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', function() {
+      const mode = this.dataset.tab;
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      this.classList.add('active');
+      
+      if (mode === 'write') {
+        document.querySelector('.content-editor').style.display = 'block';
+        document.getElementById('preview').style.display = 'none';
+      } else {
+        const content = document.querySelector('.content-editor').value;
+        document.getElementById('preview').innerHTML = marked.parse(content);
+        document.querySelector('.content-editor').style.display = 'none';
+        document.getElementById('preview').style.display = 'block';
+      }
+    });
+  });
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+<style>
+  .page { min-height: 100vh; background: var(--bg-body); }
+  .header { background: var(--bg-card); border-bottom: 1px solid var(--border-color); position: sticky; top: 0; z-index: 50; }
+  .header-content { max-width: 700px; margin: 0 auto; padding: 1rem; display: flex; align-items: center; gap: 1rem; }
+  .back { color: var(--text-secondary); padding: 0.5rem; margin: -0.5rem; border-radius: 8px; }
+  .back:hover { background: var(--gray-100); }
+  .header h1 { flex: 1; font-size: 1.1rem; color: var(--text-primary); }
+  .btn-save { padding: 0.5rem 1rem; background: var(--primary); color: white; border: none; border-radius: 8px; font-weight: 500; cursor: pointer; }
+  .main { max-width: 700px; margin: 0 auto; padding: 1.5rem; }
+  .form { display: flex; flex-direction: column; gap: 1rem; }
+  .title-input { font-size: 1.5rem; font-weight: 600; border: none; background: transparent; color: var(--text-primary); width: 100%; }
+  .title-input:focus { outline: none; }
+  .options { display: flex; gap: 1rem; flex-wrap: wrap; }
+  .option { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.75rem; background: var(--gray-100); border-radius: 8px; font-size: 0.875rem; color: var(--text-secondary); cursor: pointer; }
+  .option:has(input:checked) { background: var(--primary-light); color: var(--primary); }
+  .option input { display: none; }
+  .reminder-fields { background: var(--gray-100); padding: 1rem; border-radius: 8px; }
+  .datetime { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+  .datetime input { padding: 0.5rem; border: 1px solid var(--border-color); border-radius: 6px; background: var(--bg-card); color: var(--text-primary); }
+  .tags-input { padding: 0.75rem; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-card); color: var(--text-primary); font-size: 0.9rem; }
+  .editor-wrapper { border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; }
+  .editor-tabs { display: flex; border-bottom: 1px solid var(--border-color); }
+  .tab { flex: 1; padding: 0.75rem; border: none; background: var(--gray-50); color: var(--text-secondary); font-weight: 500; cursor: pointer; }
+  .tab.active { background: var(--bg-card); color: var(--primary); }
+  .content-editor { width: 100%; min-height: 200px; padding: 1rem; border: none; resize: vertical; font-family: inherit; background: var(--bg-card); color: var(--text-primary); line-height: 1.6; }
+  .content-editor:focus { outline: none; }
+  .preview-content { padding: 1rem; min-height: 200px; background: var(--bg-card); }
+  .help { font-size: 0.75rem; color: var(--gray-500); }
+</style>

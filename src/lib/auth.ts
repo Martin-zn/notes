@@ -1,13 +1,9 @@
 import { createUser, getUserByUsername, verifyPassword } from './db';
-
-export interface Session {
-  userId: number;
-  username: string;
-}
+import type { Session } from './types';
 
 const sessions = new Map<string, Session>();
 
-export function generateSessionId() {
+export function generateSessionId(): string {
   return crypto.randomUUID();
 }
 
@@ -28,11 +24,12 @@ export function register(username: string, password: string): boolean {
   return createUser(username, password) !== null;
 }
 
-export function getSession(sessionId: string): Session | null {
+export function getSession(sessionId: string | undefined): Session | null {
+  if (!sessionId) return null;
   return sessions.get(sessionId) || null;
 }
 
-export function logout(sessionId: string) {
+export function logout(sessionId: string): void {
   sessions.delete(sessionId);
 }
 

@@ -1,4 +1,4 @@
-import { a8 as NOOP_MIDDLEWARE_HEADER, D as DEFAULT_404_COMPONENT } from './astro/server_CUVSL_N1.mjs';
+import { a9 as NOOP_MIDDLEWARE_HEADER, D as DEFAULT_404_COMPONENT } from './astro/server_5CbLVaOW.mjs';
 import { parse } from 'devalue';
 import { escape } from 'html-escaper';
 

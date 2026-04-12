@@ -1,4 +1,4 @@
-import { a as logout } from '../../chunks/auth_D7DMjvyK.mjs';
+import { a as logout } from '../../chunks/auth_D6O6Wu5e.mjs';
 export { renderers } from '../../renderers.mjs';
 
 const POST = async ({ cookies }) => {
